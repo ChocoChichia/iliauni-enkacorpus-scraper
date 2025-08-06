@@ -1,3 +1,4 @@
+import glob
 import math
 import os
 import threading
@@ -33,6 +34,7 @@ def worker(start_page: int, end_page: int, thread_id: int, results_list: list):
 
 
 cli = typer.Typer()
+logger = get_logger()
 
 
 @cli.command(name="run")
@@ -42,7 +44,6 @@ def run(
     ] = 0,
 ) -> None:
     os.makedirs(PARTIAL_DIR, exist_ok=True)
-    logger = get_logger()
 
     num_batches = math.ceil(TOTAL_PAGES / BATCH_SIZE)
     for i in tqdm(range(start_at_batch, num_batches), desc="Overall Progress"):
@@ -89,3 +90,23 @@ def run(
             )
         else:
             logger.warning(f"No data collected for Batch {i}.")
+
+@cli.command(name="combine")
+def combine_partials():
+    partial_files = sorted(glob.glob(os.path.join(PARTIAL_DIR, "*.parquet")))
+    
+    if not partial_files:
+        logger.warning("No partial files found to combine.")
+        return
+
+    logger.info(f"Found {len(partial_files)} partial files. Combining...")
+
+
+    df_list = [pl.read_parquet(f) for f in tqdm(partial_files, desc="Reading partial files")]
+    
+    logger.info("Concatenating all DataFrames...")
+    final_df = pl.concat(df_list)
+    final_df.write_parquet(FINAL_FILE)
+
+    logger.info("Schema:")
+    logger.info(final_df.schema)

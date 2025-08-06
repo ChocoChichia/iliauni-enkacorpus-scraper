@@ -26,5 +26,8 @@ lint: ## Run code linters
 run:
 	uv run python -m src
 
-from:
+run-from:
 	uv run python -m src --start-at-batch $(BATCH)
+
+combine:
+	uv run python -m src combine
