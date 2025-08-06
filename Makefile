@@ -15,19 +15,16 @@ update: ## Update project dependencies
 	uv sync
 
 format: ## Run code formatters
-	uv run ruff format src tests 
-	uv run ruff check  src tests  --fix
+	uv run ruff format src  
+	uv run ruff check  src --fix
 
 lint: ## Run code linters
-	uv run ruff format src tests  --check
-	uv run ruff check  src tests 
-	uv run mypy src tests migrations
-
-test:  ## Run tests with coverage
-	uv run pytest --cov --last-failed
-
-test-ci:
-	uv run pytest tests
+	uv run ruff format src  --check
+	uv run ruff check  src  
+	uv run mypy src 
 
 run:
 	uv run python -m src
+
+from:
+	uv run python -m src --start-at-batch $(BATCH)

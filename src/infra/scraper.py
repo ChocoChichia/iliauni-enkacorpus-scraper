@@ -6,7 +6,7 @@ import polars as pl
 import requests
 from bs4 import BeautifulSoup
 
-from src.core.interfaces import ScraperInterface
+from src.core import ScraperInterface
 from src.infra.logger import get_logger
 
 
@@ -104,7 +104,7 @@ class EnkaScraper(ScraperInterface):
             f"Thread {self.thread_id} finished scraping. Creating DataFrame with {len(all_georgian)} entries."
         )
 
-        df = pl.DataFrame(
+        return pl.DataFrame(
             {
                 "id": all_ids,
                 "georgian": all_georgian,
@@ -113,8 +113,6 @@ class EnkaScraper(ScraperInterface):
             }
         )
 
-        return df
-
-    def storeData(self) -> None:
+    def storedata(self) -> None:
         df = self.scrape()
         df.write_parquet("my_dataframe.parquet")
