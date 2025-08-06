@@ -47,6 +47,7 @@ strict = true
 
 [tool.ruff]
 target-version = "py312"
+extend-ignore = ["E501"]
 
 lint.select = [
     "A",    # flake8-builtins

@@ -8,8 +8,7 @@ import polars as pl
 import typer
 from tqdm import tqdm
 
-from src.infra import get_logger
-from src.infra import EnkaScraper
+from src.infra import EnkaScraper, get_logger
 
 BASE_URL = "https://enkacorpus.iliauni.edu.ge/text_blocks/advanced_search?exact_match=0&locale=ka&original_language=both&page=1&search_text_block_pair%5Bsupergroup_ids%5D%5B%5D=1"
 TOTAL_PAGES = 30
@@ -20,7 +19,9 @@ PARTIAL_DIR = os.path.join(OUTPUT_DIR, "partial")
 FINAL_FILE = os.path.join(OUTPUT_DIR, "iliauni_corpus.parquet")
 
 
-def worker(start_page: int, end_page: int, thread_id: int, results_list: list):
+def worker(
+    start_page: int, end_page: int, thread_id: int, results_list: list[pl.DataFrame]
+) -> None:
     scraper = EnkaScraper(
         base_url=BASE_URL,
         start_page=start_page,
@@ -60,7 +61,7 @@ def run(
         )
 
         threads = []
-        batch_results = []
+        batch_results: list[pl.DataFrame] = []
         pages_per_thread = math.ceil(
             (batch_end_page - batch_start_page + 1) / NUM_THREADS
         )
@@ -91,19 +92,21 @@ def run(
         else:
             logger.warning(f"No data collected for Batch {i}.")
 
+
 @cli.command(name="combine")
-def combine_partials():
+def combine_partials() -> None:
     partial_files = sorted(glob.glob(os.path.join(PARTIAL_DIR, "*.parquet")))
-    
+
     if not partial_files:
         logger.warning("No partial files found to combine.")
         return
 
     logger.info(f"Found {len(partial_files)} partial files. Combining...")
 
+    df_list = [
+        pl.read_parquet(f) for f in tqdm(partial_files, desc="Reading partial files")
+    ]
 
-    df_list = [pl.read_parquet(f) for f in tqdm(partial_files, desc="Reading partial files")]
-    
     logger.info("Concatenating all DataFrames...")
     final_df = pl.concat(df_list)
     final_df = final_df.sort("id")
