@@ -106,6 +106,7 @@ def combine_partials():
     
     logger.info("Concatenating all DataFrames...")
     final_df = pl.concat(df_list)
+    final_df = final_df.sort("id")
     final_df.write_parquet(FINAL_FILE)
 
     logger.info("Schema:")
