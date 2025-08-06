@@ -1,26 +1,27 @@
 from .interfaces import ScraperInterface, StorageInterface
+from logger import get_logger
+import logging
 
 class ScrapeAndStoreService:
-    def __init__(self, scraper: ScraperInterface, storage: StorageInterface):
+    def __init__(self, scraper: ScraperInterface, storage: StorageInterface, logger: logging, thread_id: int):
         self._scraper = scraper
         self._storage = storage
+        self.logger = get_logger()
+        self.thread_id = thread_id
 
     def execute(self):
-        print("Starting the scraping process...")
+        print(f"thread {self.thread_id} Starting the scraping process...")
         try:
             df = self._scraper.scrape()
 
             if df.is_empty():
-                print("No sentences were found. Nothing to save.")
+                self.logger.info(f"thread {self.thread_id} found no sentences")
                 return
 
-            print(f"Scraping complete. Found {len(df)} sentences.")
-            print("Sample data:")
-            print(df.head(5))
-
-            print("Saving data to Parquet file...")
             self._storage.save(df)
-            print("Successfully saved all data.")
+            self.logger.info(f"thread {self.thread_id} ending the scraping process...")
 
         except Exception as e:
             print(f"An error occurred: {e}")
+
+
