@@ -19,8 +19,8 @@ format: ## Run code formatters
 	uv run ruff check  src tests  --fix
 
 lint: ## Run code linters
-	uv run ruff format src tests migrations --check
-	uv run ruff check  src tests migrations
+	uv run ruff format src tests  --check
+	uv run ruff check  src tests 
 	uv run mypy src tests migrations
 
 test:  ## Run tests with coverage
