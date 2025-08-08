@@ -1,4 +1,5 @@
 import re
+import threading
 import time
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
@@ -17,13 +18,15 @@ class EnkaScraper(ScraperInterface):
         start_page: int,
         end_page: int,
         thread_id: int,
-        delay_seconds: float = 1.0,
+        crash_event: threading.Event,
+        delay_seconds: float = 30.0,
     ):
         self.base_url = base_url
         self.start_page = start_page
         self.end_page = end_page
         self.thread_id = thread_id
         self.logger = get_logger()
+        self.crash_event = crash_event
         self.delay_seconds = delay_seconds
 
     def _generate_url_for_page(self, page_num: int) -> str:
@@ -45,15 +48,23 @@ class EnkaScraper(ScraperInterface):
             self.logger.info(f"Thread {self.thread_id} begins scraping page {page_num}")
             page_url = self._generate_url_for_page(page_num=page_num)
 
-            try:
-                response = requests.get(page_url, timeout=20)
-                response.raise_for_status()
-            except requests.RequestException as e:
-                self.logger.error(
-                    f"Thread {self.thread_id} failed to fetch page {page_num}. Reason: {e}"
-                )
-                time.sleep(self.delay_seconds)
-                continue
+            for attempt in range(3):
+                try:
+                    response = requests.get(page_url, timeout=60)
+                    response.raise_for_status()
+                    break
+                except requests.RequestException as e:
+                    self.logger.error(
+                        f"Thread {self.thread_id} (Attempt {attempt + 1}/3) failed for page {page_num}. Reason: {e}"
+                    )
+                    if attempt < 2:
+                        time.sleep(self.delay_seconds)
+                    else:
+                        self.logger.critical(
+                            f"All retries failed for page {page_num}. Signaling main thread to terminate."
+                        )
+                        self.crash_event.set()
+                        return pl.DataFrame()
 
             soup = BeautifulSoup(response.text, "html.parser")
             record_containers = soup.select("div.inline-flex.pl-5.pr-10.py-5")

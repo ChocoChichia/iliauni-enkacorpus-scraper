@@ -20,15 +20,23 @@ FINAL_FILE = os.path.join(OUTPUT_DIR, "iliauni_corpus.parquet")
 
 
 def worker(
-    start_page: int, end_page: int, thread_id: int, results_list: list[pl.DataFrame]
+    start_page: int,
+    end_page: int,
+    thread_id: int,
+    results_list: list[pl.DataFrame],
+    crash_event: threading.Event,
 ) -> None:
     scraper = EnkaScraper(
         base_url=BASE_URL,
         start_page=start_page,
         end_page=end_page,
         thread_id=thread_id,
-        delay_seconds=0.5,
+        crash_event=crash_event,
     )
+
+    if crash_event.is_set():
+        return
+
     df = scraper.scrape()
     if not df.is_empty():
         results_list.append(df)
@@ -45,6 +53,7 @@ def run(
     ] = 0,
 ) -> None:
     os.makedirs(PARTIAL_DIR, exist_ok=True)
+    crash_event = threading.Event()
 
     num_batches = math.ceil(TOTAL_PAGES / BATCH_SIZE)
     for i in tqdm(range(start_at_batch, num_batches), desc="Overall Progress"):
@@ -74,13 +83,26 @@ def run(
                 break
 
             thread = threading.Thread(
-                target=worker, args=(chunk_start, chunk_end, t + 1, batch_results)
+                target=worker,
+                args=(
+                    chunk_start,
+                    chunk_end,
+                    t + 1,
+                    batch_results,
+                    crash_event,
+                ),
             )
             threads.append(thread)
             thread.start()
 
         for thread in threads:
             thread.join()
+
+        if crash_event.is_set():
+            logger.critical(
+                "A worker thread encountered a critical error. Terminating the process."
+            )
+            exit(1)
 
         if batch_results:
             logger.info(f"Consolidating results for Batch {i}...")
