@@ -50,6 +50,8 @@ class EnkaScraper(ScraperInterface):
 
             for attempt in range(3):
                 try:
+                    if self.crash_event.is_set():
+                        return pl.DataFrame()
                     response = requests.get(page_url, timeout=60)
                     response.raise_for_status()
                     break
@@ -109,7 +111,10 @@ class EnkaScraper(ScraperInterface):
                     self.logger.warning(
                         f"Thread {self.thread_id} found a container on {page_url} without exactly two sentences, skipping."
                     )
+
             time.sleep(self.delay_seconds)
+            if self.crash_event.is_set():
+                return pl.DataFrame()
 
         self.logger.info(
             f"Thread {self.thread_id} finished scraping. Creating DataFrame with {len(all_georgian)} entries."
