@@ -1,5 +1,7 @@
-from .logger import get_logger
-from .scraper import EnkaScraper
 from .batch_processor import BatchProcessor
+from .logger import get_logger
 
-__all__ = ["EnkaScraper", "get_logger", "BatchProcessor"]
+__all__ = [
+    "get_logger",
+    "BatchProcessor",
+]

@@ -19,6 +19,7 @@ dependencies = [
     "pyautogui>=0.9.54",
     "polars>=1.32.0",
     "tqdm>=4.67.1",
+    "types-requests>=2.32.4.20250809",
 ]
 
 [dependency-groups]

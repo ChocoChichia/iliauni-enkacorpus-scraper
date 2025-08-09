@@ -10,10 +10,10 @@ from tqdm import tqdm
 
 from src.infra import BatchProcessor, get_logger
 
-BASE_URL = "https://endddkacorpus.iliauni.edu.ge/text_blocks/advanced_search?exact_match=0&locale=ka&original_language=both&page=1&search_text_block_pair%5Bsupergroup_ids%5D%5B%5D=1"
-TOTAL_PAGES = 30
-BATCH_SIZE = 10
-NUM_THREADS = 4
+BASE_URL = "https://enkacorpus.iliauni.edu.ge/text_blocks/advanced_search?exact_match=0&locale=ka&original_language=both&page=1&search_text_block_pair%5Bsupergroup_ids%5D%5B%5D=1"
+TOTAL_PAGES = 12
+BATCH_SIZE = 3
+NUM_THREADS = 3
 OUTPUT_DIR = "output"
 PARTIAL_DIR = os.path.join(OUTPUT_DIR, "partial")
 FINAL_FILE = os.path.join(OUTPUT_DIR, "iliauni_corpus.parquet")

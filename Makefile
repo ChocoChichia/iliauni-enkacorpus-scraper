@@ -27,7 +27,7 @@ run:
 	uv run python -m src run
 
 run-from:
-	uv run python -m src --start-at-batch $(BATCH)
+	uv run python -m src run --start-at-batch $(BATCH)
 
 combine:
 	uv run python -m src combine

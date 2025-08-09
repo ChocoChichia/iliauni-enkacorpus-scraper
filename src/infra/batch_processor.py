@@ -4,7 +4,7 @@ from logging import Logger
 
 import polars as pl
 
-from src.infra import EnkaScraper
+from src.infra.scraper import EnkaScraper
 
 
 class BatchProcessor:
